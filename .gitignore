@@ -1,0 +1,6 @@
+/config.php
+/storage/pdfs/*
+!/storage/pdfs/.gitkeep
+/vendor/
+.DS_Store
+*.log

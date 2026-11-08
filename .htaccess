@@ -1,0 +1,6 @@
+# Protecție: dacă proiectul ajunge din greșeală într-un folder public,
+# blochează tot în afară de /public.
+Options -Indexes
+RewriteEngine On
+RewriteRule ^public/ - [L]
+RewriteRule ^ - [F]
