@@ -328,7 +328,9 @@ function process_email(string $raw, string $source = 'imap', ?int $importId = nu
 
     // Același email deja importat (ex. ai dat și forward manual, dar Gmail îl trimisese deja)
     if (!$importId && $messageId) {
-        $st = db()->prepare("SELECT id FROM email_imports WHERE message_id = ? AND status IN ('imported','duplicate','ignored') LIMIT 1");
+        // Dacă factura creată atunci a fost ștearsă (invoice_id devine NULL), emailul se poate reimporta
+        $st = db()->prepare("SELECT id FROM email_imports WHERE message_id = ?
+            AND ((status IN ('imported','duplicate') AND invoice_id IS NOT NULL) OR status = 'ignored') LIMIT 1");
         $st->execute([$messageId]);
         if ($st->fetchColumn()) {
             return ['status' => 'duplicate', 'message' => 'Email deja procesat (Message-ID identic).'];
