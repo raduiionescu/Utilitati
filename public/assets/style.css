@@ -97,3 +97,4 @@ form.assign select { width: auto; margin: 0; padding: 3px 6px; }
 form.assign label { margin: 0; font-weight: 400; }
 .filters { margin-bottom: 12px; }
 details summary { cursor: pointer; margin-bottom: 8px; }
+tr.group td { background: var(--muted-bg); font-weight: 600; font-size: .9rem; }

@@ -53,7 +53,13 @@ render_header('Acasă', 'index');
     <table>
         <thead><tr><th>Furnizor</th><th>Emitere</th><th>Stare</th><th>Sumă</th><th>Scadență</th><th></th></tr></thead>
         <tbody>
-        <?php foreach ($rows as ['provider' => $p, 'status' => $s]): ?>
+        <?php
+        $showLocations = count(array_unique(array_map(fn($r) => (string) $r['provider']['location'], $rows))) > 1;
+        $lastLocation = false;
+        foreach ($rows as ['provider' => $p, 'status' => $s]):
+            if ($showLocations && $p['location'] !== $lastLocation): $lastLocation = $p['location']; ?>
+            <tr class="group"><td colspan="6">📍 <?= e($p['location'] ?: 'Fără loc de consum') ?></td></tr>
+            <?php endif; ?>
             <tr>
                 <td><strong><?= e($p['name']) ?></strong><br><small><?= e($p['category']) ?></small></td>
                 <td><?= e($s['issue_date']->format('d.m')) ?></td>

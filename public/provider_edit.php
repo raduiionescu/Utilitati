@@ -9,8 +9,8 @@ if ($id && !$provider) {
     exit('Furnizor inexistent');
 }
 
-$data = $provider ?? ['name' => '', 'category' => 'Electricitate', 'issue_day' => '', 'due_days' => '', 'client_code' => '', 'notes' => '', 'active' => 1];
-$ruleFields = ['from_contains', 'subject_contains', 'number_label', 'amount_label', 'total_label', 'client_label', 'due_label'];
+$data = $provider ?? ['name' => '', 'location' => query('location'), 'category' => 'Electricitate', 'issue_day' => '', 'due_days' => '', 'client_code' => '', 'notes' => '', 'active' => 1];
+$ruleFields = ['from_contains', 'subject_contains', 'number_label', 'amount_label', 'total_label', 'client_label', 'due_label', 'issue_label'];
 $rule = ($provider ? rule_for_provider($id) : null) ?? array_fill_keys($ruleFields, '');
 
 // Șablon pentru furnizor cunoscut: provider_edit.php?preset=hidroelectrica
@@ -34,12 +34,13 @@ if (is_post()) {
             delete_pdf($path);
         }
         db()->prepare('DELETE FROM providers WHERE id = ?')->execute([$id]);
-        flash('success', 'Furnizorul „' . $provider['name'] . '” a fost șters.');
+        flash('success', 'Furnizorul „' . provider_label($provider) . '” a fost șters.');
         redirect('providers.php');
     }
 
     $data = [
         'name'        => input('name'),
+        'location'    => input('location'),
         'category'    => input('category'),
         'issue_day'   => input('issue_day'),
         'due_days'    => input('due_days'),
@@ -51,6 +52,9 @@ if (is_post()) {
 
     if ($data['name'] === '' || mb_strlen($data['name']) > 100) {
         $errors[] = 'Numele este obligatoriu (maxim 100 caractere).';
+    }
+    if (mb_strlen($data['location']) > 100) {
+        $errors[] = 'Locul de consum poate avea maxim 100 de caractere.';
     }
     if (!in_array($data['category'], CATEGORIES, true)) {
         $errors[] = 'Categorie invalidă.';
@@ -64,15 +68,15 @@ if (is_post()) {
 
     if (!$errors) {
         $params = [
-            $data['name'], $data['category'], (int) $data['issue_day'],
+            $data['name'], null_if_empty($data['location']), $data['category'], (int) $data['issue_day'],
             $data['due_days'] === '' ? null : (int) $data['due_days'],
             null_if_empty($data['client_code']), null_if_empty($data['notes']), $data['active'],
         ];
         if ($provider) {
-            db()->prepare('UPDATE providers SET name=?, category=?, issue_day=?, due_days=?, client_code=?, notes=?, active=? WHERE id=?')
+            db()->prepare('UPDATE providers SET name=?, location=?, category=?, issue_day=?, due_days=?, client_code=?, notes=?, active=? WHERE id=?')
                 ->execute([...$params, $id]);
         } else {
-            db()->prepare('INSERT INTO providers (name, category, issue_day, due_days, client_code, notes, active) VALUES (?,?,?,?,?,?,?)')
+            db()->prepare('INSERT INTO providers (name, location, category, issue_day, due_days, client_code, notes, active) VALUES (?,?,?,?,?,?,?,?)')
                 ->execute($params);
             $id = (int) db()->lastInsertId();
         }
@@ -85,11 +89,11 @@ if (is_post()) {
 render_header($provider ? 'Editează furnizor' : 'Furnizor nou', 'providers');
 ?>
 <section class="card narrow">
-    <h1><?= $provider ? 'Editează ' . e($provider['name']) : 'Furnizor nou' ?></h1>
+    <h1><?= $provider ? 'Editează ' . e(provider_label($provider)) : 'Furnizor nou' ?></h1>
     <?php if (!$provider): ?>
         <p><small>Pornește de la un șablon:
             <?php foreach (PROVIDER_PRESETS as $key => $preset): ?>
-                <a href="?preset=<?= e($key) ?>"><?= e($preset['name']) ?></a>
+                <a href="?preset=<?= e($key) ?>&amp;location=<?= e(urlencode((string) $data['location'])) ?>"><?= e($preset['name']) ?></a>
             <?php endforeach; ?>
         </small></p>
     <?php endif; ?>
@@ -98,6 +102,13 @@ render_header($provider ? 'Editează furnizor' : 'Furnizor nou', 'providers');
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int) $id ?>">
         <label>Nume <input name="name" value="<?= e($data['name']) ?>" required maxlength="100" placeholder="ex. Enel, Engie, Apa Nova"></label>
+        <label>Loc de consum
+            <input name="location" value="<?= e($data['location'] ?? '') ?>" maxlength="100" list="locations" placeholder="ex. Acasă, Adela Studio">
+            <small>Opțional. Pentru același furnizor la adrese diferite, adaugă câte un furnizor pentru fiecare loc (cu codul de client al locului).</small>
+        </label>
+        <datalist id="locations">
+            <?php foreach (all_locations() as $loc): ?><option value="<?= e($loc) ?>"><?php endforeach; ?>
+        </datalist>
         <label>Categorie
             <select name="category">
                 <?php foreach (CATEGORIES as $c): ?>
@@ -130,7 +141,7 @@ render_header($provider ? 'Editează furnizor' : 'Furnizor nou', 'providers');
             <details>
                 <summary>Etichete pentru extragerea datelor din email</summary>
                 <small>Textul care apare înaintea valorii în email (ex. „Valoare factură curentă: 293,59 lei”). Variante multiple separate prin „|”. Gol = etichete implicite.</small>
-                <?php foreach (['number' => 'Număr factură', 'amount' => 'Sumă factură', 'total' => 'Total de plată', 'client' => 'Cod client', 'due' => 'Data scadentă'] as $k => $label): ?>
+                <?php foreach (['number' => 'Număr factură', 'amount' => 'Sumă factură', 'total' => 'Total de plată', 'client' => 'Cod client', 'due' => 'Data scadentă', 'issue' => 'Data emiterii'] as $k => $label): ?>
                     <label><?= e($label) ?>
                         <input name="<?= $k ?>_label" value="<?= e($rule[$k . '_label']) ?>" placeholder="<?= e(DEFAULT_LABELS[$k]) ?>">
                     </label>

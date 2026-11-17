@@ -170,7 +170,7 @@ $maxMb = (int) config('max_upload_mb', 10);
             <label>Furnizor
                 <select name="provider_id">
                     <?php foreach ($providers as $p): ?>
-                        <option value="<?= (int) $p['id'] ?>" <?= (int) $p['id'] === (int) $data['provider_id'] ? 'selected' : '' ?>><?= e($p['name']) ?></option>
+                        <option value="<?= (int) $p['id'] ?>" <?= (int) $p['id'] === (int) $data['provider_id'] ? 'selected' : '' ?>><?= e(provider_label($p)) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>

@@ -67,6 +67,18 @@ check('dată invalidă', extract_date_from('31.02.2026'), null);
 check('sumă cu spațiu la mii', extract_amount_from('1 234,56 lei'), '1234.56');
 check('sumă cu punct zecimal', extract_amount_from('Total: 87.30 RON'), '87.30');
 
+// --- ENGIE: valori pe rândul de după etichetă, dată de emitere și scadență în email
+$m = mime_parse(fixture_engie());
+$text = trim($m['text'] . "\n" . html_to_text($m['html']));
+$f = extract_invoice_fields($text, PROVIDER_PRESETS['engie']);
+check('engie: subiect', mime_header($m['headers'], 'subject'), 'Factura ENGIE a fost emisa');
+check('engie: PDF', first_pdf_attachment($m['attachments'])['filename'] ?? null, '10900000001.pdf');
+check('engie: număr', $f['invoice_number'], '10900000001');
+check('engie: sumă cu punct', $f['amount'], '50.20');
+check('engie: cod client', $f['client_code'], '100000000001');
+check('engie: scadență', $f['due_date'], '2026-11-26');
+check('engie: emisă la', $f['issue_date'], '2026-10-27');
+
 // --- Headere
 [$type, $params] = mime_header_params('application/pdf; name="a; b.pdf"; charset=utf-8');
 check('parametru între ghilimele cu ;', $params['name'], 'a; b.pdf');

@@ -143,3 +143,41 @@ function fixture_stranger(): string
 {
     return str_replace(["X-Forwarded-For: eu@gmail.com facturi@exemplu.ro\n", 'Return-Path: <eu@gmail.com>'], ['', 'Return-Path: <spam@rau.ro>'], fixture_auto_forward('eu@gmail.com', 'S', 'FX-999'));
 }
+
+/** Model ENGIE (date fictive): etichetă și valoare pe rânduri separate, HTML „binary”, sumă cu punct zecimal. */
+function fixture_engie(): string
+{
+    $pdf = chunk_split(base64_encode(fixture_pdf('E')), 76, "\r\n");
+    $subject = '=?utf-8?B?' . base64_encode('Factura ENGIE a fost emisa') . '?=';
+    return <<<EML
+X-Forwarded-For: eu@gmail.com facturi@exemplu.ro
+From: ENGIE Romania<info@engie.ro>
+To:  <eu@gmail.com>
+Subject: {$subject}
+Date: Wed, 28 Oct 2026 19:51:58 +0200
+Message-ID: <engie-1@engie.ro>
+MIME-Version: 1.0
+Content-Type:multipart/mixed;
+	boundary="----=_Part_1"
+
+------=_Part_1
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: binary
+
+<table><tr><td><p>Factura ta de energie a fost emisă şi o găseşti ataşat.</p></td></tr>
+<tr><td><span>Cod client</span></td></tr><tr><td><b>100000000001</b></td></tr>
+<tr><td><span>Număr factură</span></td></tr><tr><td><b>10900000001</b></td></tr>
+<tr><td><span>Emisă la</span></td></tr><tr><td><b>27.10.2026</b></td></tr>
+<tr><td><span>Total de plată</span></td></tr><tr><td><b>50.20 lei</b></td></tr>
+<tr><td><span>Data scadentă</span></td></tr><tr><td><b>26.11.2026</b></td></tr></table>
+------=_Part_1
+Content-Type: application/pdf; charset=binary;
+	name="10900000001.pdf"
+Content-Disposition: attachment;
+	filename="10900000001.pdf"
+Content-Transfer-Encoding: base64
+
+{$pdf}
+------=_Part_1--
+EML;
+}

@@ -1,6 +1,21 @@
 <?php
 declare(strict_types=1);
 
+/** Expresie SQL pentru numele afișat: „Engie · Adela Studio” (tabela providers cu alias p). */
+const PROVIDER_NAME_SQL = "CONCAT(p.name, IF(p.location IS NULL OR p.location = '', '', CONCAT(' · ', p.location)))";
+
+/** Numele afișat al unui furnizor, cu locul de consum dacă există. */
+function provider_label(array $p): string
+{
+    return $p['name'] . (trim((string) ($p['location'] ?? '')) !== '' ? ' · ' . $p['location'] : '');
+}
+
+/** Locurile de consum folosite deja (pentru sugestii în formular). */
+function all_locations(): array
+{
+    return db()->query("SELECT DISTINCT location FROM providers WHERE location IS NOT NULL AND location <> '' ORDER BY location")->fetchAll(PDO::FETCH_COLUMN);
+}
+
 function find_provider(int $id): ?array
 {
     $st = db()->prepare('SELECT * FROM providers WHERE id = ?');
@@ -10,13 +25,13 @@ function find_provider(int $id): ?array
 
 function all_providers(bool $activeOnly = false): array
 {
-    $sql = 'SELECT * FROM providers' . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY active DESC, name';
+    $sql = 'SELECT * FROM providers' . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY active DESC, COALESCE(location, \'\'), name';
     return db()->query($sql)->fetchAll();
 }
 
 function find_invoice(int $id): ?array
 {
-    $st = db()->prepare('SELECT i.*, p.name AS provider_name FROM invoices i JOIN providers p ON p.id = i.provider_id WHERE i.id = ?');
+    $st = db()->prepare('SELECT i.*, ' . PROVIDER_NAME_SQL . ' AS provider_name FROM invoices i JOIN providers p ON p.id = i.provider_id WHERE i.id = ?');
     $st->execute([$id]);
     return $st->fetch() ?: null;
 }
@@ -76,7 +91,7 @@ function default_due_date(array $provider, string $issueDate): ?string
 
 function unpaid_invoices(): array
 {
-    return db()->query('SELECT i.*, p.name AS provider_name FROM invoices i
+    return db()->query('SELECT i.*, ' . PROVIDER_NAME_SQL . ' AS provider_name FROM invoices i
         JOIN providers p ON p.id = i.provider_id
         WHERE i.paid = 0
         ORDER BY i.due_date IS NULL, i.due_date, p.name')->fetchAll();

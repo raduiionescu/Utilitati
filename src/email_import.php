@@ -8,6 +8,7 @@ const DEFAULT_LABELS = [
     'total'  => 'Total de plată',
     'client' => 'Cod client|Cod de client',
     'due'    => 'Data scadentă|Data scadenței|Scadență|Termen de plată',
+    'issue'  => 'Emisă la|Data emiterii|Data emitere|Data facturii',
 ];
 
 /** Șabloane pentru furnizori cunoscuți (precompletează formularul de furnizor). */
@@ -22,6 +23,19 @@ const PROVIDER_PRESETS = [
         'total_label'      => 'Total de plată',
         'client_label'     => 'Cod client',
         'due_label'        => '',
+        'issue_label'      => '',
+    ],
+    'engie' => [
+        'name'             => 'Engie',
+        'category'         => 'Gaz',
+        'from_contains'    => 'engie.ro',
+        'subject_contains' => 'Factura',
+        'number_label'     => 'Număr factură',
+        'amount_label'     => 'Total de plată',
+        'total_label'      => '',
+        'client_label'     => 'Cod client',
+        'due_label'        => 'Data scadentă',
+        'issue_label'      => 'Emisă la',
     ],
 ];
 
@@ -119,6 +133,7 @@ function extract_invoice_fields(string $text, ?array $rule): array
         'total_due'      => extract_amount_from(extract_label_value($text, $label('total'))),
         'client_code'    => extract_token_from(extract_label_value($text, $label('client'))),
         'due_date'       => extract_date_from(extract_label_value($text, $label('due'))),
+        'issue_date'     => extract_date_from(extract_label_value($text, $label('issue'))),
     ];
 }
 
@@ -170,7 +185,7 @@ function rule_for_provider(int $providerId): ?array
 
 function save_rule(int $providerId, array $rule): void
 {
-    $fields = ['from_contains', 'subject_contains', 'number_label', 'amount_label', 'total_label', 'client_label', 'due_label'];
+    $fields = ['from_contains', 'subject_contains', 'number_label', 'amount_label', 'total_label', 'client_label', 'due_label', 'issue_label'];
     $values = array_map(fn($f) => null_if_empty(trim((string) ($rule[$f] ?? ''))), $fields);
     if ($values[0] === null) {
         db()->prepare('DELETE FROM email_rules WHERE provider_id = ?')->execute([$providerId]);
@@ -178,7 +193,7 @@ function save_rule(int $providerId, array $rule): void
     }
     $cols = implode(', ', $fields);
     $updates = implode(', ', array_map(fn($f) => "{$f} = VALUES({$f})", $fields));
-    db()->prepare("INSERT INTO email_rules (provider_id, {$cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE {$updates}")
+    db()->prepare("INSERT INTO email_rules (provider_id, {$cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE {$updates}")
         ->execute([$providerId, ...$values]);
 }
 
@@ -339,7 +354,8 @@ function process_email(string $raw, string $source = 'imap', ?int $importId = nu
     };
 
     try {
-        if (!email_sender_allowed($h)) {
+        // Încărcările manuale (.eml) vin de la un utilizator autentificat: nu verificăm expeditorul
+        if ($source !== 'upload' && !email_sender_allowed($h)) {
             return $finish('ignored', 'Emailul nu vine de la o adresă din mail.allowed_forwarders.');
         }
 
@@ -387,7 +403,8 @@ function process_email(string $raw, string $source = 'imap', ?int $importId = nu
             }
         }
 
-        $issueDate = date('Y-m-d', strtotime($receivedAt));
+        // Data emiterii din email (ex. „Emisă la: 27.10.2026”), altfel data primirii emailului
+        $issueDate = $fields['issue_date'] ?? date('Y-m-d', strtotime($receivedAt));
         $period = substr($issueDate, 0, 7);
         $warnings = [];
         if (!$fields['amount']) {
@@ -465,7 +482,7 @@ function notify_import(array $result, array $record, ?array $provider = null): v
         case 'imported':
             $inv = $result['invoice'];
             $lines = [
-                '📥 <b>' . $h($provider['name']) . ' – ' . $h(period_short($inv['period'])) . '</b> importată din email',
+                '📥 <b>' . $h(provider_label($provider)) . ' – ' . $h(period_short($inv['period'])) . '</b> importată din email',
                 'Sumă: <b>' . $h(format_amount($inv['amount'])) . '</b>' . ($inv['invoice_number'] ? ' · Nr. ' . $h($inv['invoice_number']) : ''),
                 'Scadență: ' . $h(format_date($inv['due_date'])) . ($inv['pdf_path'] ? ' · 📄 PDF salvat' : ''),
             ];
@@ -481,7 +498,7 @@ function notify_import(array $result, array $record, ?array $provider = null): v
             break;
 
         case 'duplicate':
-            $lines = ['ℹ️ <b>' . $h($provider['name'] ?? $record['from_addr']) . '</b>: ' . $h($result['message']) . ' Nu am creat altă factură.'];
+            $lines = ['ℹ️ <b>' . $h($provider ? provider_label($provider) : $record['from_addr']) . '</b>: ' . $h($result['message']) . ' Nu am creat altă factură.'];
             break;
 
         case 'unmatched':

@@ -43,7 +43,7 @@ function collect_reminders(DateTimeImmutable $today): array
         }
     }
 
-    $review = db()->query('SELECT i.*, p.name AS provider_name FROM invoices i JOIN providers p ON p.id = i.provider_id
+    $review = db()->query('SELECT i.*, ' . PROVIDER_NAME_SQL . ' AS provider_name FROM invoices i JOIN providers p ON p.id = i.provider_id
         WHERE i.needs_review = 1 ORDER BY i.id')->fetchAll();
 
     return ['missing' => $missing, 'due' => $due, 'review' => $review, 'emails' => pending_imports()];
@@ -67,7 +67,7 @@ function build_digest(DateTimeImmutable $today): ?string
                 ? 'se emite azi'
                 : 'emisă pe ' . $m['issue_date']->format('d.m') . ', întârziere ' . $m['days_late'] . ($m['days_late'] === 1 ? ' zi' : ' zile');
             $url = app_url('invoice_edit.php?provider_id=' . $m['provider']['id'] . '&period=' . $m['period']);
-            $lines[] = '• <a href="' . $h($url) . '">' . $h($m['provider']['name']) . '</a> (' . $h(period_short($m['period'])) . ') — ' . $h($when);
+            $lines[] = '• <a href="' . $h($url) . '">' . $h(provider_label($m['provider'])) . '</a> (' . $h(period_short($m['period'])) . ') — ' . $h($when);
         }
         $lines[] = '';
     }

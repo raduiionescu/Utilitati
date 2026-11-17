@@ -18,6 +18,12 @@ function db(): PDO
         ]);
         $offset = (new DateTimeImmutable())->format('P');
         $pdo->exec("SET time_zone = '{$offset}'");
+
+        // După o actualizare a codului, aplică automat migrările noi (fără install.php).
+        // Doar dacă tabelele de bază există deja, adică aplicația a fost instalată.
+        if (!defined('NO_AUTO_MIGRATE') && $pdo->query("SHOW TABLES LIKE 'schema_migrations'")->fetchColumn()) {
+            run_migrations();
+        }
     }
     return $pdo;
 }

@@ -21,7 +21,7 @@ if ($paid === '0' || $paid === '1') {
     $where[] = 'i.paid = ?';
     $params[] = (int) $paid;
 }
-$sql = 'SELECT i.*, p.name AS provider_name FROM invoices i JOIN providers p ON p.id = i.provider_id'
+$sql = 'SELECT i.*, ' . PROVIDER_NAME_SQL . ' AS provider_name FROM invoices i JOIN providers p ON p.id = i.provider_id'
     . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
     . ' ORDER BY i.period DESC, p.name';
 $st = db()->prepare($sql);
@@ -45,7 +45,7 @@ render_header('Facturi', 'invoices');
     <select name="provider_id">
         <option value="">Toți furnizorii</option>
         <?php foreach ($providers as $p): ?>
-            <option value="<?= (int) $p['id'] ?>" <?= $providerId === (int) $p['id'] ? 'selected' : '' ?>><?= e($p['name']) ?></option>
+            <option value="<?= (int) $p['id'] ?>" <?= $providerId === (int) $p['id'] ? 'selected' : '' ?>><?= e(provider_label($p)) ?></option>
         <?php endforeach; ?>
     </select>
     <select name="year">

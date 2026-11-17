@@ -145,6 +145,12 @@ php tests/run.php
 ```
 Testează parserul de email și extragerea datelor, cu emailuri de probă construite după modelul Hidroelectrica (`tests/fixtures.php`).
 
+## Locuri de consum
+Fiecare furnizor poate avea un **loc de consum** (ex. „Acasă”, „Adela Studio”). Pentru același furnizor la două adrese adaugi doi furnizori, fiecare cu **codul de client** al locului respectiv. Importul din email îi deosebește după acest cod. Pe pagina principală, furnizorii sunt grupați pe locuri.
+
+## Actualizare
+Copiezi fișierele noi peste cele existente (Git „Deploy HEAD Commit” sau o arhivă fără `config.php`). Modificările bazei de date se aplică **automat** la prima accesare, fără `install.php`.
+
 ## Cum se calculează reminderele
 - Fiecare factură aparține unei **luni** (luna emiterii, `AAAA-LL`).
 - Din ziua de emitere setată la furnizor (dacă luna are mai puține zile, se ia ultima zi) și până introduci o factură pentru luna respectivă, primești reminder în fiecare dimineață.

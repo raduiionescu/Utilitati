@@ -62,7 +62,7 @@ if (is_post()) {
 }
 
 $status = query('status');
-$sql = 'SELECT e.*, p.name AS provider_name FROM email_imports e LEFT JOIN providers p ON p.id = e.provider_id';
+$sql = 'SELECT e.*, ' . PROVIDER_NAME_SQL . ' AS provider_name FROM email_imports e LEFT JOIN providers p ON p.id = e.provider_id';
 $params = [];
 if (isset(IMPORT_STATUSES[$status])) {
     $sql .= ' WHERE e.status = ?';
@@ -149,7 +149,7 @@ render_header('Emailuri', 'emails');
                             <input type="hidden" name="import_id" value="<?= (int) $im['id'] ?>">
                             <select name="provider_id">
                                 <?php foreach ($providers as $p): ?>
-                                    <option value="<?= (int) $p['id'] ?>"><?= e($p['name']) ?></option>
+                                    <option value="<?= (int) $p['id'] ?>"><?= e(provider_label($p)) ?></option>
                                 <?php endforeach; ?>
                             </select>
                             <label class="checkbox"><input type="checkbox" name="remember" checked> <small>reține expeditorul</small></label>
