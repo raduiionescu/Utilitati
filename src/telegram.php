@@ -39,14 +39,18 @@ function telegram_chat_id(): string
 function telegram_send(string $text, string $kind = 'message'): array
 {
     $chatId = telegram_chat_id();
-    $result = $chatId === ''
-        ? ['ok' => false, 'description' => 'Nu este setat chat_id. Mergi la Setări.']
-        : telegram_api('sendMessage', [
+    if ((string) config('telegram.bot_token', '') === '') {
+        $result = ['ok' => false, 'description' => 'Lipsește telegram.bot_token din config.php'];
+    } elseif ($chatId === '') {
+        $result = ['ok' => false, 'description' => 'Nu este setat chat_id. Mergi la Setări.'];
+    } else {
+        $result = telegram_api('sendMessage', [
             'chat_id'                  => $chatId,
             'text'                     => $text,
             'parse_mode'               => 'HTML',
             'disable_web_page_preview' => true,
         ]);
+    }
 
     try {
         db()->prepare('INSERT INTO notifications_log (kind, message, success, response) VALUES (?, ?, ?, ?)')
@@ -56,6 +60,20 @@ function telegram_send(string $text, string $kind = 'message'): array
     }
 
     return $result;
+}
+
+/** Explicație pe înțeles pentru o eroare Telegram. */
+function telegram_error_hint(string $description): string
+{
+    return match (true) {
+        str_contains($description, 'bot_token')        => 'Telegram neconfigurat: lipsește tokenul botului în config.php',
+        str_contains($description, 'chat_id')          => 'Telegram neconfigurat: alege conversația din Setări → Caută conversații',
+        str_contains($description, 'Unauthorized')     => 'Token greșit în config.php',
+        str_contains($description, 'chat not found'),
+        str_contains($description, 'bot was blocked')  => 'Botul nu poate scrie în conversație: apasă Start în bot',
+        $description === ''                            => 'Motiv necunoscut',
+        default                                        => $description,
+    };
 }
 
 /**

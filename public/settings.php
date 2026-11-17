@@ -58,7 +58,7 @@ $tokenSet = (string) config('telegram.bot_token', '') !== '';
 $chatFromConfig = (string) config('telegram.chat_id', '') !== '';
 $chatId = telegram_chat_id();
 $lastDigest = get_setting('last_digest_date');
-$log = db()->query('SELECT kind, success, sent_at, LEFT(message, 120) AS preview FROM notifications_log ORDER BY id DESC LIMIT 10')->fetchAll();
+$log = db()->query('SELECT kind, success, sent_at, response, LEFT(message, 120) AS preview FROM notifications_log ORDER BY id DESC LIMIT 10')->fetchAll();
 
 render_header('Setări', 'settings');
 ?>
@@ -142,7 +142,13 @@ render_header('Setări', 'settings');
             <tr>
                 <td><?= e($l['sent_at']) ?></td>
                 <td><?= e($l['kind']) ?></td>
-                <td><?= $l['success'] ? '<span class="badge ok">ok</span>' : '<span class="badge warn">eroare</span>' ?></td>
+                <td>
+                    <?php if ($l['success']): ?>
+                        <span class="badge ok">trimis</span>
+                    <?php else: $reason = json_decode((string) $l['response'], true)['description'] ?? ''; ?>
+                        <span class="badge warn">netrimis</span><br><small><?= e(telegram_error_hint($reason)) ?></small>
+                    <?php endif; ?>
+                </td>
                 <td><small><?= e(strip_tags($l['preview'])) ?>…</small></td>
             </tr>
         <?php endforeach; ?>
