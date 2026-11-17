@@ -98,3 +98,13 @@ form.assign label { margin: 0; font-weight: 400; }
 .filters { margin-bottom: 12px; }
 details summary { cursor: pointer; margin-bottom: 8px; }
 tr.group td { background: var(--muted-bg); font-weight: 600; font-size: .9rem; }
+.link-card { text-decoration: none; color: var(--muted); }
+.link-card:hover { border-color: var(--primary); }
+.breakdown { list-style: none; padding: 0; margin: 8px 0 0; font-size: .85rem; }
+.breakdown li { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--border); padding-top: 3px; margin-top: 3px; }
+.breakdown b { color: var(--text); white-space: nowrap; }
+.stat .breakdown span { display: inline; font-size: inherit; font-weight: 400; color: var(--muted); }
+table.report td.num, table.report th.num { text-align: right; white-space: nowrap; }
+table.report tr.total td { font-weight: 700; border-top: 2px solid var(--border); }
+table.report td.empty { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }

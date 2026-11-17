@@ -13,10 +13,13 @@ $nextPeriod = (new DateTimeImmutable($period . '-01'))->modify('+1 month')->form
 $providers = all_providers(true);
 $rows = [];
 $total = 0.0;
+$byLocation = [];
 foreach ($providers as $p) {
     $status = provider_period_status($p, $period, $today);
     foreach ($status['invoices'] as $inv) {
         $total += (float) $inv['amount'];
+        $loc = location_name($p['location']);
+        $byLocation[$loc] = ($byLocation[$loc] ?? 0) + (float) $inv['amount'];
     }
     $rows[] = ['provider' => $p, 'status' => $status];
 }
@@ -40,7 +43,16 @@ render_header('Acasă', 'index');
 <div class="stats">
     <div class="stat"><span><?= (int) ($counts['entered'] ?? 0) ?>/<?= count($rows) ?></span>introduse</div>
     <div class="stat warn"><span><?= (int) ($counts['missing'] ?? 0) ?></span>lipsă</div>
-    <div class="stat"><span><?= e(format_amount($total)) ?></span>total lună</div>
+    <a class="stat link-card" href="reports.php?year=<?= e(substr($period, 0, 4)) ?>" title="Vezi rapoartele pe luni și locuri">
+        <span><?= e(format_amount($total)) ?></span>total lună
+        <?php if (count($byLocation) > 1 || ($byLocation && array_key_first($byLocation) !== location_name(null))): ?>
+            <ul class="breakdown">
+                <?php foreach ($byLocation as $loc => $sum): ?>
+                    <li><span><?= e($loc) ?></span><b><?= e(format_amount($sum)) ?></b></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </a>
     <div class="stat <?= $unpaid ? 'warn' : '' ?>"><span><?= e(format_amount($unpaidTotal)) ?></span>neplătit (<?= count($unpaid) ?>)</div>
 </div>
 
@@ -70,7 +82,7 @@ render_header('Acasă', 'index');
                             <a href="invoice_edit.php?id=<?= (int) $inv['id'] ?>"><?= e(format_amount($inv['amount'])) ?></a>
                             <?= $inv['paid'] ? '<span class="badge ok">plătită</span>' : '' ?>
                             <?= $inv['needs_review'] ? '<span class="badge info" title="Importată automat — verifică datele">de verificat</span>' : '' ?>
-                            <?= $inv['total_due'] !== null && (float) $inv['total_due'] - (float) $inv['amount'] > 0.009 ? '<span class="badge warn" title="Total de plată ' . e(format_amount($inv['total_due'])) . '">sold anterior</span>' : '' ?>
+                            <?= !$inv['paid'] && $inv['total_due'] !== null && (float) $inv['total_due'] - (float) $inv['amount'] > 0.009 ? '<span class="badge warn" title="Total de plată ' . e(format_amount($inv['total_due'])) . '">sold anterior</span>' : '' ?>
                             <?= $inv['pdf_path'] ? '<a href="pdf.php?id=' . (int) $inv['id'] . '" target="_blank" title="PDF">📄</a>' : '' ?><br>
                         <?php endforeach; ?>
                     </td>

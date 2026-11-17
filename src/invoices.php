@@ -10,6 +10,13 @@ function provider_label(array $p): string
     return $p['name'] . (trim((string) ($p['location'] ?? '')) !== '' ? ' · ' . $p['location'] : '');
 }
 
+/** Numele afișat pentru un loc de consum (gol → „Fără loc de consum”). */
+function location_name(?string $location): string
+{
+    $location = trim((string) $location);
+    return $location === '' ? 'Fără loc de consum' : $location;
+}
+
 /** Locurile de consum folosite deja (pentru sugestii în formular). */
 function all_locations(): array
 {

@@ -148,6 +148,9 @@ Testează parserul de email și extragerea datelor, cu emailuri de probă constr
 ## Locuri de consum
 Fiecare furnizor poate avea un **loc de consum** (ex. „Acasă”, „Adela Studio”). Pentru același furnizor la două adrese adaugi doi furnizori, fiecare cu **codul de client** al locului respectiv. Importul din email îi deosebește după acest cod. Pe pagina principală, furnizorii sunt grupați pe locuri.
 
+## Rapoarte
+Pagina **Rapoarte** arată, pentru anul ales, totalurile pe **luni × locuri de consum**, pe furnizori și pe categorii, cu filtru pe loc de consum și export CSV pentru Excel. Pe pagina principală, totalul lunii e defalcat pe locuri de consum.
+
 ## Actualizare
 Copiezi fișierele noi peste cele existente (Git „Deploy HEAD Commit” sau o arhivă fără `config.php`). Modificările bazei de date se aplică **automat** la prima accesare, fără `install.php`.
 
