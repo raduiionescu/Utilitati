@@ -16,6 +16,9 @@ require __DIR__ . '/auth.php';
 require __DIR__ . '/telegram.php';
 require __DIR__ . '/storage.php';
 require __DIR__ . '/invoices.php';
+require __DIR__ . '/mime.php';
+require __DIR__ . '/email_import.php';
+require __DIR__ . '/imap.php';
 require __DIR__ . '/reminders.php';
 require __DIR__ . '/layout.php';
 

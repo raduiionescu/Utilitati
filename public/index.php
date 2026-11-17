@@ -24,8 +24,13 @@ $counts = array_count_values(array_map(fn($r) => $r['status']['state'], $rows));
 $unpaid = unpaid_invoices();
 $unpaidTotal = array_sum(array_map(fn($i) => (float) $i['amount'], $unpaid));
 
+$pendingEmails = count(pending_imports());
+
 render_header('Acasă', 'index');
 ?>
+<?php if ($pendingEmails): ?>
+    <div class="flash flash-error">📨 <?= $pendingEmails ?> email(uri) nu au putut fi importate automat. <a href="emails.php">Rezolvă</a></div>
+<?php endif; ?>
 <div class="period-nav">
     <a href="?period=<?= e($prevPeriod) ?>">‹</a>
     <h1><?= e(ucfirst(period_label($period))) ?></h1>
@@ -58,6 +63,8 @@ render_header('Acasă', 'index');
                         <?php foreach ($s['invoices'] as $inv): ?>
                             <a href="invoice_edit.php?id=<?= (int) $inv['id'] ?>"><?= e(format_amount($inv['amount'])) ?></a>
                             <?= $inv['paid'] ? '<span class="badge ok">plătită</span>' : '' ?>
+                            <?= $inv['needs_review'] ? '<span class="badge info" title="Importată automat — verifică datele">de verificat</span>' : '' ?>
+                            <?= $inv['total_due'] !== null && (float) $inv['total_due'] - (float) $inv['amount'] > 0.009 ? '<span class="badge warn" title="Total de plată ' . e(format_amount($inv['total_due'])) . '">sold anterior</span>' : '' ?>
                             <?= $inv['pdf_path'] ? '<a href="pdf.php?id=' . (int) $inv['id'] . '" target="_blank" title="PDF">📄</a>' : '' ?><br>
                         <?php endforeach; ?>
                     </td>

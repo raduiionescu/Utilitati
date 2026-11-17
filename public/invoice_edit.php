@@ -18,6 +18,7 @@ if (!$providers) {
 if ($invoice) {
     $data = $invoice;
     $data['amount'] = $invoice['amount'] === null ? '' : str_replace('.', ',', (string) $invoice['amount']);
+    $data['total_due'] = $invoice['total_due'] === null ? '' : str_replace('.', ',', (string) $invoice['total_due']);
 } else {
     $providerId = (int) query('provider_id', (string) $providers[0]['id']);
     $period = query('period', period_of(today()));
@@ -25,7 +26,7 @@ if ($invoice) {
     $period = valid_period($period) ? $period : period_of(today());
     $issue = issue_date_for($period, (int) $p['issue_day'])->format('Y-m-d');
     $data = [
-        'provider_id' => $p['id'], 'period' => $period, 'invoice_number' => '', 'amount' => '',
+        'provider_id' => $p['id'], 'period' => $period, 'invoice_number' => '', 'amount' => '', 'total_due' => '',
         'issue_date' => $issue, 'due_date' => default_due_date($p, $issue) ?? '',
         'meter_reading' => '', 'paid' => 0, 'paid_at' => '', 'notes' => '', 'pdf_path' => null,
     ];
@@ -55,6 +56,7 @@ if (is_post()) {
         'period'         => input('period'),
         'invoice_number' => input('invoice_number'),
         'amount'         => input('amount'),
+        'total_due'      => input('total_due'),
         'issue_date'     => input('issue_date'),
         'due_date'       => input('due_date'),
         'meter_reading'  => input('meter_reading'),
@@ -73,6 +75,10 @@ if (is_post()) {
     $amount = parse_amount($data['amount']);
     if ($data['amount'] !== '' && $amount === null) {
         $errors[] = 'Suma nu este validă (ex. 187,45).';
+    }
+    $totalDue = parse_amount($data['total_due']);
+    if ($data['total_due'] !== '' && $totalDue === null) {
+        $errors[] = 'Totalul de plată nu este valid.';
     }
     foreach (['issue_date' => 'Data emiterii', 'due_date' => 'Scadența', 'paid_at' => 'Data plății'] as $field => $label) {
         if ($data[$field] !== '' && !valid_date($data[$field])) {
@@ -105,6 +111,8 @@ if (is_post()) {
             'period'         => $data['period'],
             'invoice_number' => null_if_empty($data['invoice_number']),
             'amount'         => $amount,
+            'total_due'      => $totalDue,
+            'needs_review'   => 0, // salvarea din formular = verificată
             'issue_date'     => null_if_empty($data['issue_date']),
             'due_date'       => null_if_empty($data['due_date']),
             'meter_reading'  => null_if_empty($data['meter_reading']),
@@ -147,6 +155,12 @@ $maxMb = (int) config('max_upload_mb', 10);
 <section class="card narrow">
     <h1><?= $invoice ? 'Factura ' . e($invoice['provider_name']) . ' – ' . e(period_label($invoice['period'])) : 'Factură nouă' ?></h1>
     <?php foreach ($errors as $m): ?><div class="flash flash-error"><?= e($m) ?></div><?php endforeach; ?>
+    <?php if ($invoice && $invoice['needs_review']): ?>
+        <div class="flash flash-info">🔎 Factură importată automat care trebuie verificată. Corectează ce e nevoie și apasă Salvează.</div>
+    <?php endif; ?>
+    <?php if ($invoice && $invoice['source'] !== 'manual'): ?>
+        <p><small>Sursa: <?= e($invoice['source']) ?><?= $invoice['source'] === 'email' ? ' · <a href="emails.php">vezi emailurile</a>' : '' ?></small></p>
+    <?php endif; ?>
 
     <form method="post" enctype="multipart/form-data">
         <?= csrf_field() ?>
@@ -164,6 +178,9 @@ $maxMb = (int) config('max_upload_mb', 10);
         </div>
         <div class="row">
             <label>Sumă (lei) <input name="amount" inputmode="decimal" value="<?= e($data['amount']) ?>" placeholder="187,45"></label>
+            <label>Total de plată (lei) <input name="total_due" inputmode="decimal" value="<?= e($data['total_due']) ?>" placeholder="opțional"><small>Dacă include restanțe.</small></label>
+        </div>
+        <div class="row">
             <label>Nr. factură <input name="invoice_number" value="<?= e($data['invoice_number']) ?>" maxlength="100"></label>
         </div>
         <div class="row">

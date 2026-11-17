@@ -1,6 +1,8 @@
 /config.php
 /storage/pdfs/*
 !/storage/pdfs/.gitkeep
+/storage/emails/*
+!/storage/emails/.gitkeep
 /vendor/
 .DS_Store
 *.log

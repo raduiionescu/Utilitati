@@ -7,6 +7,7 @@ function render_header(string $title, string $active = ''): void
     $nav = [
         'index'     => ['index.php', 'Acasă'],
         'invoices'  => ['invoices.php', 'Facturi'],
+        'emails'    => ['emails.php', 'Emailuri'],
         'providers' => ['providers.php', 'Furnizori'],
         'settings'  => ['settings.php', 'Setări'],
     ];

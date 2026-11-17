@@ -125,7 +125,10 @@ render_header('Setări', 'settings');
     <h2>Cron (cPanel → Cron Jobs)</h2>
     <p>Rulează zilnic, de exemplu la 08:00:</p>
     <pre>0 8 * * * /usr/local/bin/php <?= e(APP_ROOT) ?>/cron/daily.php &gt;/dev/null 2&gt;&amp;1</pre>
+    <p>Importul din email (la 15 minute):</p>
+    <pre>*/15 * * * * /usr/local/bin/php <?= e(APP_ROOT) ?>/cron/mail_import.php &gt;/dev/null 2&gt;&amp;1</pre>
     <small>Calea către PHP poate diferi; în cPanel o găsești la „Select PHP Version” sau întreabă hostingul.</small>
+    <p>Import email: <?= mail_configured() ? '✅ configurat (' . e(config('mail.user')) . ')' : '❌ neconfigurat — secțiunea <code>mail</code> din config.php' ?> · <a href="emails.php">Emailuri</a></p>
 </section>
 
 <?php if ($log): ?>

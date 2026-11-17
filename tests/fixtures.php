@@ -1,0 +1,145 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Emailuri de test construite după modelul real Hidroelectrica (date fictive).
+ */
+
+function fixture_pdf(string $marker = 'A'): string
+{
+    return "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n% test {$marker}\ntrailer<<>>\n%%EOF\n";
+}
+
+const FIXTURE_HTML_BODY = <<<'HTML'
+<html><body>
+<p>Stimate Client,</p>
+<p>Vă informăm că s-a emis factura pentru serviciile de furnizare energie electrică de către S.P.E.E.H Hidroelectrica S.A. Factura cuprinde următoarele informații:</p>
+<p>Cod client: 1234567890<br>
+Număr factură: FX-26100000001<br>
+Valoare factură curentă: 293,59 lei<br>
+Total de plată: 530,31 lei</p>
+<p>iHidro, aplicația mobilă Hidroelectrica, disponibilă 24/7&nbsp;...</p>
+<p>Cu stimă,<br>Echipa Hidroelectrica</p>
+</body></html>
+HTML;
+
+/** Forward automat Gmail (filtru): From original păstrat + X-Forwarded-For. */
+function fixture_auto_forward(string $forwarder = 'eu@gmail.com', string $pdfMarker = 'A', string $number = 'FX-26100000001'): string
+{
+    $html = str_replace('FX-26100000001', $number, FIXTURE_HTML_BODY);
+    $qp = quoted_printable_encode($html);
+    $pdf = chunk_split(base64_encode(fixture_pdf($pdfMarker)), 76, "\r\n");
+    $subject = '=?UTF-8?B?' . base64_encode("Factura Hidroelectrica {$number} a fost generata") . '?=';
+    return <<<EML
+Return-Path: <{$forwarder}>
+X-Forwarded-For: {$forwarder} facturi@exemplu.ro
+X-Forwarded-To: facturi@exemplu.ro
+From: Hidroelectrica <crm@hidroelectrica.ro>
+To: {$forwarder}
+Subject: {$subject}
+Date: Mon, 16 Nov 2026 05:45:00 +0200
+Message-ID: <{$number}@hidroelectrica.ro>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="MIXED"
+
+--MIXED
+Content-Type: multipart/alternative; boundary="ALT"
+
+--ALT
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+{$qp}
+--ALT--
+
+--MIXED
+Content-Type: application/octet-stream; name="{$number}.PDF"
+Content-Disposition: attachment; filename="{$number}.PDF"
+Content-Transfer-Encoding: base64
+
+{$pdf}
+--MIXED--
+
+EML;
+}
+
+/** Forward manual din Gmail: From = utilizatorul, blocul „Forwarded message” în corp. */
+function fixture_manual_forward(string $forwarder = 'eu@gmail.com', string $pdfMarker = 'B', string $number = 'FX-26100000002', string $messageId = 'manual-1@mail.gmail.com'): string
+{
+    $text = "---------- Forwarded message ---------\nFrom: Hidroelectrica <crm@hidroelectrica.ro>\n"
+        . "Date: Mon, Nov 16, 2026 at 5:45 AM\nSubject: Factura Hidroelectrica {$number} a fost generata\nTo: <{$forwarder}>\n\n"
+        . "Stimate Client,\n\nCod client: 1234567890\nNumăr factură: {$number}\nValoare factură curentă: 1.205,10 lei\nTotal de plată: 1.205,10 lei\n";
+    $b64 = chunk_split(base64_encode($text), 76, "\r\n");
+    $pdf = chunk_split(base64_encode(fixture_pdf($pdfMarker)), 76, "\r\n");
+    return <<<EML
+From: Eu <{$forwarder}>
+To: facturi@exemplu.ro
+Subject: Fwd: Factura Hidroelectrica {$number} a fost generata
+Date: Tue, 17 Nov 2026 09:00:00 +0200
+Message-ID: <{$messageId}>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary=b1
+
+--b1
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: base64
+
+{$b64}
+--b1
+Content-Type: application/pdf; name*=UTF-8''FX%2D26100000002.PDF
+Content-Disposition: attachment; filename*=UTF-8''FX%2D26100000002.PDF
+Content-Transfer-Encoding: base64
+
+{$pdf}
+--b1--
+EML;
+}
+
+/** Email de la un expeditor necunoscut, cu PDF. */
+function fixture_unknown_sender(): string
+{
+    $pdf = chunk_split(base64_encode(fixture_pdf('C')), 76, "\r\n");
+    return <<<EML
+X-Forwarded-For: eu@gmail.com facturi@exemplu.ro
+From: Furnizor Nou <facturi@furnizor-nou.ro>
+Subject: Factura dvs. din noiembrie
+Date: Mon, 16 Nov 2026 10:00:00 +0200
+Message-ID: <nou-1@furnizor-nou.ro>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="X"
+
+--X
+Content-Type: text/plain; charset=ISO-8859-2
+Content-Transfer-Encoding: quoted-printable
+
+Total factur=E3: 99,00 lei
+--X
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="factura.pdf"
+Content-Transfer-Encoding: base64
+
+{$pdf}
+--X--
+EML;
+}
+
+/** Newsletter fără PDF de la același expeditor. */
+function fixture_newsletter(): string
+{
+    return <<<EML
+X-Forwarded-For: eu@gmail.com facturi@exemplu.ro
+From: Hidroelectrica <crm@hidroelectrica.ro>
+Subject: Factura electronica - noutati
+Date: Mon, 16 Nov 2026 10:00:00 +0200
+Message-ID: <news-1@hidroelectrica.ro>
+Content-Type: text/plain; charset=UTF-8
+
+Descarcă aplicația iHidro!
+EML;
+}
+
+/** Email trimis direct pe adresa de facturi de un străin (nu e forward de la tine). */
+function fixture_stranger(): string
+{
+    return str_replace(["X-Forwarded-For: eu@gmail.com facturi@exemplu.ro\n", 'Return-Path: <eu@gmail.com>'], ['', 'Return-Path: <spam@rau.ro>'], fixture_auto_forward('eu@gmail.com', 'S', 'FX-999'));
+}

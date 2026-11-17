@@ -10,6 +10,17 @@ if ($id && !$provider) {
 }
 
 $data = $provider ?? ['name' => '', 'category' => 'Electricitate', 'issue_day' => '', 'due_days' => '', 'client_code' => '', 'notes' => '', 'active' => 1];
+$ruleFields = ['from_contains', 'subject_contains', 'number_label', 'amount_label', 'total_label', 'client_label', 'due_label'];
+$rule = ($provider ? rule_for_provider($id) : null) ?? array_fill_keys($ruleFields, '');
+
+// Șablon pentru furnizor cunoscut: provider_edit.php?preset=hidroelectrica
+$presetKey = query('preset');
+if (!$provider && isset(PROVIDER_PRESETS[$presetKey])) {
+    $preset = PROVIDER_PRESETS[$presetKey];
+    $data['name'] = $preset['name'];
+    $data['category'] = $preset['category'];
+    $rule = array_intersect_key($preset, array_flip($ruleFields));
+}
 $errors = [];
 
 if (is_post()) {
@@ -36,6 +47,7 @@ if (is_post()) {
         'notes'       => input('notes'),
         'active'      => isset($_POST['active']) ? 1 : 0,
     ];
+    $rule = array_combine($ruleFields, array_map(fn($f) => input($f), $ruleFields));
 
     if ($data['name'] === '' || mb_strlen($data['name']) > 100) {
         $errors[] = 'Numele este obligatoriu (maxim 100 caractere).';
@@ -62,7 +74,9 @@ if (is_post()) {
         } else {
             db()->prepare('INSERT INTO providers (name, category, issue_day, due_days, client_code, notes, active) VALUES (?,?,?,?,?,?,?)')
                 ->execute($params);
+            $id = (int) db()->lastInsertId();
         }
+        save_rule($id, $rule);
         flash('success', 'Furnizorul a fost salvat.');
         redirect('providers.php');
     }
@@ -72,6 +86,13 @@ render_header($provider ? 'Editează furnizor' : 'Furnizor nou', 'providers');
 ?>
 <section class="card narrow">
     <h1><?= $provider ? 'Editează ' . e($provider['name']) : 'Furnizor nou' ?></h1>
+    <?php if (!$provider): ?>
+        <p><small>Pornește de la un șablon:
+            <?php foreach (PROVIDER_PRESETS as $key => $preset): ?>
+                <a href="?preset=<?= e($key) ?>"><?= e($preset['name']) ?></a>
+            <?php endforeach; ?>
+        </small></p>
+    <?php endif; ?>
     <?php foreach ($errors as $m): ?><div class="flash flash-error"><?= e($m) ?></div><?php endforeach; ?>
     <form method="post">
         <?= csrf_field() ?>
@@ -96,6 +117,26 @@ render_header($provider ? 'Editează furnizor' : 'Furnizor nou', 'providers');
         </div>
         <label>Cod client / loc de consum <input name="client_code" value="<?= e($data['client_code']) ?>" maxlength="100"></label>
         <label>Note <textarea name="notes" rows="3"><?= e($data['notes']) ?></textarea></label>
+
+        <fieldset>
+            <legend>Import din email</legend>
+            <label>Expeditorul conține
+                <input name="from_contains" value="<?= e($rule['from_contains']) ?>" placeholder="ex. hidroelectrica.ro">
+                <small>Adresa sau domeniul expeditorului; mai multe variante separate prin virgulă. Gol = fără import automat.</small>
+            </label>
+            <label>Subiectul conține (opțional)
+                <input name="subject_contains" value="<?= e($rule['subject_contains']) ?>" placeholder="ex. Factura">
+            </label>
+            <details>
+                <summary>Etichete pentru extragerea datelor din email</summary>
+                <small>Textul care apare înaintea valorii în email (ex. „Valoare factură curentă: 293,59 lei”). Variante multiple separate prin „|”. Gol = etichete implicite.</small>
+                <?php foreach (['number' => 'Număr factură', 'amount' => 'Sumă factură', 'total' => 'Total de plată', 'client' => 'Cod client', 'due' => 'Data scadentă'] as $k => $label): ?>
+                    <label><?= e($label) ?>
+                        <input name="<?= $k ?>_label" value="<?= e($rule[$k . '_label']) ?>" placeholder="<?= e(DEFAULT_LABELS[$k]) ?>">
+                    </label>
+                <?php endforeach; ?>
+            </details>
+        </fieldset>
         <label class="checkbox"><input type="checkbox" name="active" <?= $data['active'] ? 'checked' : '' ?>> Activ (primesc remindere)</label>
         <button type="submit">Salvează</button>
         <a href="providers.php" class="button secondary">Renunță</a>

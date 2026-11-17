@@ -21,7 +21,6 @@ function telegram_api(string $method, array $params = []): array
     ]);
     $body = curl_exec($ch);
     $error = curl_error($ch);
-    curl_close($ch);
 
     if ($body === false) {
         return ['ok' => false, 'description' => 'Eroare de rețea: ' . $error];
@@ -49,8 +48,12 @@ function telegram_send(string $text, string $kind = 'message'): array
             'disable_web_page_preview' => true,
         ]);
 
-    db()->prepare('INSERT INTO notifications_log (kind, message, success, response) VALUES (?, ?, ?, ?)')
-        ->execute([$kind, $text, !empty($result['ok']) ? 1 : 0, json_encode($result, JSON_UNESCAPED_UNICODE)]);
+    try {
+        db()->prepare('INSERT INTO notifications_log (kind, message, success, response) VALUES (?, ?, ?, ?)')
+            ->execute([$kind, $text, !empty($result['ok']) ? 1 : 0, json_encode($result, JSON_UNESCAPED_UNICODE)]);
+    } catch (Throwable) {
+        // Jurnalul e opțional; mesajul a plecat oricum
+    }
 
     return $result;
 }

@@ -92,3 +92,8 @@ button.link { background: none; border: none; color: var(--text); font-weight: 4
 .danger-zone { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .checklist { padding-left: 0; list-style: none; }
 .checklist li { margin-bottom: 4px; }
+form.assign { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+form.assign select { width: auto; margin: 0; padding: 3px 6px; }
+form.assign label { margin: 0; font-weight: 400; }
+.filters { margin-bottom: 12px; }
+details summary { cursor: pointer; margin-bottom: 8px; }

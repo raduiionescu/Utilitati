@@ -43,14 +43,17 @@ function collect_reminders(DateTimeImmutable $today): array
         }
     }
 
-    return ['missing' => $missing, 'due' => $due];
+    $review = db()->query('SELECT i.*, p.name AS provider_name FROM invoices i JOIN providers p ON p.id = i.provider_id
+        WHERE i.needs_review = 1 ORDER BY i.id')->fetchAll();
+
+    return ['missing' => $missing, 'due' => $due, 'review' => $review, 'emails' => pending_imports()];
 }
 
 /** Textul mesajului Telegram (HTML). Null dacă nu e nimic de amintit. */
 function build_digest(DateTimeImmutable $today): ?string
 {
     $r = collect_reminders($today);
-    if (!$r['missing'] && !$r['due']) {
+    if (!$r['missing'] && !$r['due'] && !$r['review'] && !$r['emails']) {
         return null;
     }
 
@@ -77,6 +80,20 @@ function build_digest(DateTimeImmutable $today): ?string
                 . $h(format_amount($inv['amount'])) . ', ' . $h(due_label($inv['due_date'], $today))
                 . ' (' . $h(format_date($inv['due_date'])) . ')';
         }
+        $lines[] = '';
+    }
+
+    if ($r['review']) {
+        $lines[] = '🔎 <b>De verificat</b> (importate automat)';
+        foreach ($r['review'] as $inv) {
+            $url = app_url('invoice_edit.php?id=' . $inv['id']);
+            $lines[] = '• <a href="' . $h($url) . '">' . $h($inv['provider_name']) . '</a> (' . $h(period_short($inv['period'])) . ') — ' . $h(format_amount($inv['amount']));
+        }
+        $lines[] = '';
+    }
+
+    if ($r['emails']) {
+        $lines[] = '📨 <b>Emailuri cu probleme:</b> ' . count($r['emails']) . ' — <a href="' . $h(app_url('emails.php')) . '">rezolvă</a>';
         $lines[] = '';
     }
 

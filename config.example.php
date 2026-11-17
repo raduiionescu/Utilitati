@@ -31,6 +31,23 @@ return [
     // Mărimea maximă a unui PDF încărcat (în MB)
     'max_upload_mb' => 10,
 
+    // Import facturi din email (IMAP). Vezi README → „Import din email”.
+    'mail' => [
+        'enabled'  => false,
+        'host'     => 'localhost',          // pe același server cPanel: localhost (sau mail.domeniul-tau.ro)
+        'port'     => 993,
+        'flags'    => '/imap/ssl/novalidate-cert',
+        'user'     => 'facturi@domeniul-tau.ro',
+        'password' => '',
+        'processed_folder' => 'Procesate',
+        // Se acceptă doar emailuri redirecționate de aceste adrese (Gmail-ul tău).
+        // Lasă gol [] ca să accepți orice email (nerecomandat).
+        'allowed_forwarders' => ['adresa-ta@gmail.com'],
+    ],
+
+    // Unde se păstrează emailurile originale (.eml), pentru reprocesare. În afara public_html.
+    'email_storage_path' => __DIR__ . '/storage/emails',
+
     // Cheie pentru pagina /install.php. Pune un șir lung aleatoriu, iar după instalare
     // golește-l ('') ca să dezactivezi pagina.
     'install_key' => '',
