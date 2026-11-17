@@ -1,6 +1,17 @@
-# Protecție: dacă proiectul ajunge din greșeală într-un folder public,
-# blochează tot în afară de /public.
+# Permite instalarea aplicației într-un subfolder (ex. domeniu.ro/utilitati) fără să schimbi
+# document root-ul: toate cererile sunt servite din public/.
+# Orice altceva (src/, config.php, storage/, .git/ …) devine inaccesibil din web,
+# pentru că o cerere ca /utilitati/config.php ajunge la public/config.php, care nu există.
 Options -Indexes
-RewriteEngine On
-RewriteRule ^public/ - [L]
-RewriteRule ^ - [F]
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^public/ - [L]
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Fără mod_rewrite nu putem proteja fișierele: refuzăm tot.
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

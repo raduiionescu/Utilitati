@@ -42,6 +42,9 @@ Pentru actualizări ulterioare: **Manage → Pull or Deploy → Update from Remo
 > Variantă fără Git: urci fișierele prin File Manager sau FTP în `/home/USER/utilitati`.
 
 ### 2. Domeniul
+**Variantă A — într-un subfolder al unui domeniu existent** (ex. `adera.webcargo.ro/utilitati`): clonează proiectul direct în `<document root al domeniului>/utilitati`. `.htaccess`-ul din rădăcina proiectului trimite toate cererile în `public/`, deci `src/`, `config.php` etc. nu sunt accesibile din web. În acest caz pune `storage_path` și `email_storage_path` **în afara** folderului web (ex. `/home/USER/utilitati-data/pdfs`).
+
+**Variantă B — subdomeniu dedicat:**
 **cPanel → Domains** (sau *Subdomains*): creează de ex. `facturi.domeniul-tau.ro` cu **Document Root** = `/home/USER/utilitati/public`.
 Activează SSL din **SSL/TLS Status → Run AutoSSL**, apoi decomentează redirecționarea HTTPS din `public/.htaccess`.
 

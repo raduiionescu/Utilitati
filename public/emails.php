@@ -10,6 +10,7 @@ if (is_post()) {
         flash(in_array($r['status'], ['imported', 'duplicate', 'ignored'], true) ? 'success' : 'error', $label . ': ' . ($r['message'] ?? ''));
     };
 
+    try {
     switch (input('action')) {
         case 'retry':
             $report(reprocess_import($importId));
@@ -52,6 +53,10 @@ if (is_post()) {
                     : 'Eroare: ' . $r['error']);
             }
             break;
+    }
+    } catch (Throwable $ex) {
+        error_log('[facturi] ' . $ex);
+        flash('error', 'Eroare: ' . $ex->getMessage());
     }
     redirect('emails.php');
 }
