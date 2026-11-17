@@ -37,6 +37,18 @@ const PROVIDER_PRESETS = [
         'due_label'        => 'Data scadentă',
         'issue_label'      => 'Emisă la',
     ],
+    'ppc' => [
+        'name'             => 'PPC',
+        'category'         => 'Electricitate',
+        'from_contains'    => 'ppcgroup.com',
+        'subject_contains' => 'Factura',
+        'number_label'     => 'ID factură',
+        'amount_label'     => 'Valoare factură curentă [lei]',
+        'total_label'      => 'Total de plată',
+        'client_label'     => 'Codul de plată',
+        'due_label'        => 'Termen de plată',
+        'issue_label'      => 'din',
+    ],
 ];
 
 const IMPORT_STATUSES = [

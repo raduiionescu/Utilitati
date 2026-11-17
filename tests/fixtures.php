@@ -181,3 +181,43 @@ Content-Transfer-Encoding: base64
 ------=_Part_1--
 EML;
 }
+
+/** Model PPC (date fictive): „[lei]” după etichetă, sumă pe rândul următor, restanțe. */
+function fixture_ppc(): string
+{
+    $html = <<<'HTML'
+<table><tr><td>Codul de plată</td></tr><tr><td><b>100000001</b></td></tr>
+<tr><td>ID factură 93000000001</td></tr><tr><td>din 06.11.2026</td></tr></table>
+<p>Aceasta este cea mai nouă factură digitală pentru locul de consum din Strada Exemplu, nr. 1.</p>
+<table><tr><td>Energie activă facturată [kWh]</td></tr><tr><td>60</td></tr>
+<tr><td>Total de plată:</td></tr><tr><td>76,92 lei</td></tr>
+<tr><td>Termen de plată: </td></tr><tr><td>23.11.2026</td></tr>
+<tr><td>Valoare factură curentă [lei]</td></tr><tr><td>59,39</td></tr>
+<tr><td>Perioada de facturare</td></tr><tr><td>01.10.2026</td></tr><tr><td>27.10.2026</td></tr></table>
+<p>Facturi restante în valoare de 17.53 lei</p>
+HTML;
+    $qp = quoted_printable_encode($html);
+    $pdf = chunk_split(base64_encode(fixture_pdf('P')), 76, "\r\n");
+    return <<<EML
+X-Forwarded-For: eu@gmail.com facturi@exemplu.ro
+From: PPC <notificari-noreply@ppcgroup.com>
+Subject: Factura ta PPC e aici
+Date: Sun, 8 Nov 2026 06:11:30 +0000
+Message-ID: <ppc-1@amazonses.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="P1"
+
+--P1
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+{$qp}
+--P1
+Content-Type: application/pdf; name="93000000001.pdf"
+Content-Disposition: attachment; filename="93000000001.pdf"
+Content-Transfer-Encoding: base64
+
+{$pdf}
+--P1--
+EML;
+}

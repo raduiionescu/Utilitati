@@ -79,6 +79,17 @@ check('engie: cod client', $f['client_code'], '100000000001');
 check('engie: scadență', $f['due_date'], '2026-11-26');
 check('engie: emisă la', $f['issue_date'], '2026-10-27');
 
+// --- PPC: „[lei]” după etichetă, data emiterii după „din”, restanțe
+$m = mime_parse(fixture_ppc());
+$text = trim($m['text'] . "\n" . html_to_text($m['html']));
+$f = extract_invoice_fields($text, PROVIDER_PRESETS['ppc']);
+check('ppc: număr', $f['invoice_number'], '93000000001');
+check('ppc: valoare curentă', $f['amount'], '59.39');
+check('ppc: total de plată', $f['total_due'], '76.92');
+check('ppc: cod plată', $f['client_code'], '100000001');
+check('ppc: scadență', $f['due_date'], '2026-11-23');
+check('ppc: emisă', $f['issue_date'], '2026-11-06');
+
 // --- Headere
 [$type, $params] = mime_header_params('application/pdf; name="a; b.pdf"; charset=utf-8');
 check('parametru între ghilimele cu ;', $params['name'], 'a; b.pdf');
