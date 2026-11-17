@@ -1,0 +1,9 @@
+---
+# Deploy din cPanel → Git™ Version Control → Manage → Pull or Deploy → „Deploy HEAD Commit”.
+# Repo-ul stă în ~/repositories/utilitati; aplicația e copiată în folderul site-ului.
+# config.php și fișierele încărcate (storage/pdfs, storage/emails) NU sunt atinse.
+deployment:
+  tasks:
+    - export DEPLOYPATH=$HOME/adera.webcargo.ro/utilitati
+    - /bin/mkdir -p $DEPLOYPATH
+    - /usr/bin/rsync -a --delete --exclude=.git/ --exclude=.cpanel.yml --exclude=config.php --exclude=storage/pdfs/ --exclude=storage/emails/ ./ $DEPLOYPATH/
