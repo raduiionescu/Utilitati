@@ -200,6 +200,14 @@ function mime_split_multipart(string $body, string $boundary): array
 function html_to_text(string $html): string
 {
     $html = preg_replace('#<(script|style|head)\b.*?</\1>#is', '', $html) ?? $html;
+    // Text ascuns (font-size:0, display:none) – unele emailuri repetă etichetele fără diacritice,
+    // invizibil, iar copia ar ajunge lipită de eticheta reală. Eliminăm doar elementele fără
+    // alte etichete în interior, ca să nu ștergem conținut vizibil dintr-un container.
+    $html = preg_replace(
+        '#<([a-z][a-z0-9]*)\b[^>]*\bstyle\s*=\s*["\'][^"\']*(?:font-size\s*:\s*0(?:\.0+)?(?:px|pt|em|rem|%)?\s*(?:;|["\'])|display\s*:\s*none|visibility\s*:\s*hidden)[^>]*>[^<]*</\1\s*>#i',
+        '',
+        $html
+    ) ?? $html;
     $html = preg_replace('#<br\s*/?>|</(p|div|tr|li|h\d|table)>#i', "\n", $html) ?? $html;
     $html = preg_replace('#</t[dh]>#i', ' ', $html) ?? $html;
     $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');

@@ -221,3 +221,30 @@ Content-Transfer-Encoding: base64
 --P1--
 EML;
 }
+
+/** Model PPC gaz (date fictive): copie ascunsă a etichetei (font-size:0) lipită de eticheta reală. */
+function fixture_ppc_gas(): string
+{
+    $html = <<<'HTML'
+<table><tr><td>Codul de plată</td></tr><tr><td><b>200000002</b></td></tr>
+<tr><td>ID factură 92500000002</td></tr><tr><td>din 02.12.2026</td></tr></table>
+<p>Aceasta este cea mai recentă factură digitală a ta pentru locul de consum din Strada Exemplu, nr. 2.</p>
+<div><span style="font-size:13px;">Total de plată:</span></div><div><span style="font-size:36px;font-weight:bold;">132,69 lei</span></div>
+<div><span style="font-size:13px;">Termen de plată: </span></div><div>17.12.2026</div>
+<div style="font-size:0"><span style="font-size:13px;">Valoare factură curentă [lei] </span><span style="font-family:Arial;font-size:0px;line-height:3px;">Valoare factura curenta [lei]</span></div>
+<div><span style="font-size:36px;font-weight:bold;">132,69</span></div>
+<div>Perioada de facturare </div><div>01.08.2026</div><div>07.10.2026</div>
+HTML;
+    $qp = quoted_printable_encode($html);
+    return <<<EML
+From: PPC <notificari-noreply@ppcgroup.com>
+Subject: Factura ta PPC e aici
+Date: Wed, 2 Dec 2026 06:11:30 +0000
+Message-ID: <ppc-gas-1@amazonses.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+{$qp}
+EML;
+}

@@ -82,7 +82,7 @@ function norm(string $s): string
  * Caută „Etichetă: valoare” în text. $labels = variante separate prin „|”, încercate în ordine.
  * Returnează valoarea (restul rândului; sau rândul următor dacă rândul e gol).
  */
-function extract_label_value(string $text, string $labels): ?string
+function extract_label_value(string $text, string $labels, ?callable $parse = null): mixed
 {
     $text = strip_diacritics($text);
     foreach (explode('|', $labels) as $label) {
@@ -91,14 +91,65 @@ function extract_label_value(string $text, string $labels): ?string
             continue;
         }
         $pattern = '/(?<![\p{L}\p{N}])' . preg_replace('/\s+/', '\s+', preg_quote($label, '/')) . '\s*[:\-–]?[ \t]*([^\n]*)(?:\n\s*([^\n]+))?/iu';
-        if (preg_match($pattern, $text, $m)) {
-            $value = trim($m[1]) !== '' ? trim($m[1]) : trim($m[2] ?? '');
-            if ($value !== '') {
-                return $value;
+        if (!preg_match_all($pattern, $text, $all, PREG_SET_ORDER)) {
+            continue;
+        }
+        foreach ($all as $m) {
+            // Valoarea e de obicei pe rândul etichetei; dacă acolo nu e ce căutăm, încercăm rândul următor
+            foreach ([trim($m[1]), trim($m[2] ?? '')] as $value) {
+                if ($value === '') {
+                    continue;
+                }
+                if ($parse === null) {
+                    return $value;
+                }
+                $parsed = $parse($value);
+                if ($parsed !== null) {
+                    return $parsed;
+                }
             }
         }
     }
     return null;
+}
+
+/** Codurile de client ale unui furnizor („256909745, 251593558” → două coduri). */
+function client_codes(?string $value): array
+{
+    return array_values(array_filter(array_map('trim', preg_split('/[,;\s]+/', (string) $value) ?: []), fn($c) => $c !== ''));
+}
+
+/** Codul (oricare dintre ele) apare în text? */
+function client_code_in_text(?string $value, string $textN, int $minLength = 1): bool
+{
+    foreach (client_codes($value) as $code) {
+        if (mb_strlen($code) >= $minLength && str_contains($textN, norm($code))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** „Perioada de facturare 01.08.2026 07.10.2026” → ['2026-08-01', '2026-10-07'] */
+function extract_billing_period(string $text): ?array
+{
+    $text = strip_diacritics($text);
+    if (!preg_match('/perioad\w*\s+(?:de\s+)?factur\w*\s*:?\s*(.{0,80})/isu', $text, $m)) {
+        return null;
+    }
+    if (preg_match_all('/\b(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})\b/', $m[1], $d, PREG_SET_ORDER) < 2) {
+        return null;
+    }
+    $dates = [];
+    foreach (array_slice($d, 0, 2) as $x) {
+        $year = strlen($x[3]) === 2 ? '20' . $x[3] : $x[3];
+        $date = sprintf('%04d-%02d-%02d', $year, $x[2], $x[1]);
+        if (!valid_date($date)) {
+            return null;
+        }
+        $dates[] = $date;
+    }
+    return $dates[0] <= $dates[1] ? $dates : null;
 }
 
 function extract_amount_from(?string $value): ?string
@@ -141,11 +192,12 @@ function extract_invoice_fields(string $text, ?array $rule): array
     $label = fn(string $k) => trim((string) ($rule[$k . '_label'] ?? '')) ?: DEFAULT_LABELS[$k];
     return [
         'invoice_number' => extract_token_from(extract_label_value($text, $label('number'))),
-        'amount'         => extract_amount_from(extract_label_value($text, $label('amount'))),
-        'total_due'      => extract_amount_from(extract_label_value($text, $label('total'))),
+        'amount'         => extract_label_value($text, $label('amount'), 'extract_amount_from'),
+        'total_due'      => extract_label_value($text, $label('total'), 'extract_amount_from'),
         'client_code'    => extract_token_from(extract_label_value($text, $label('client'))),
-        'due_date'       => extract_date_from(extract_label_value($text, $label('due'))),
-        'issue_date'     => extract_date_from(extract_label_value($text, $label('issue'))),
+        'due_date'       => extract_label_value($text, $label('due'), 'extract_date_from'),
+        'issue_date'     => extract_label_value($text, $label('issue'), 'extract_date_from'),
+        'billing_period' => extract_billing_period($text),
     ];
 }
 
@@ -237,7 +289,7 @@ function match_provider(string $sender, string $subject, string $text): array
 
     // Mai mulți furnizori cu același expeditor (ex. două locuri de consum): departajăm după codul de client
     if (count($candidates) > 1) {
-        $byCode = array_values(array_filter($candidates, fn($r) => $r['p_client_code'] && str_contains($textN, norm($r['p_client_code']))));
+        $byCode = array_values(array_filter($candidates, fn($r) => client_code_in_text($r['p_client_code'], $textN)));
         if (count($byCode) === 1) {
             $candidates = $byCode;
         } else {
@@ -247,7 +299,7 @@ function match_provider(string $sender, string $subject, string $text): array
 
     if (!$candidates) {
         // Fără regulă: poate codul de client al unui furnizor apare în email
-        $byCode = array_values(array_filter(all_providers(true), fn($p) => mb_strlen((string) $p['client_code']) >= 5 && str_contains($textN, norm($p['client_code']))));
+        $byCode = array_values(array_filter(all_providers(true), fn($p) => client_code_in_text($p['client_code'], $textN, 5)));
         if (count($byCode) === 1) {
             return ['provider' => $byCode[0], 'rule' => rule_for_provider((int) $byCode[0]['id'])];
         }
@@ -427,7 +479,8 @@ function process_email(string $raw, string $source = 'imap', ?int $importId = nu
         if (!$pdf) {
             $warnings[] = 'emailul nu are PDF atașat';
         }
-        if ($provider['client_code'] && $fields['client_code'] && norm($provider['client_code']) !== norm($fields['client_code'])) {
+        if ($provider['client_code'] && $fields['client_code']
+            && !in_array(norm($fields['client_code']), array_map('norm', client_codes($provider['client_code'])), true)) {
             $warnings[] = 'codul de client din email (' . $fields['client_code'] . ') diferă de cel al furnizorului';
         }
 
@@ -454,7 +507,8 @@ function process_email(string $raw, string $source = 'imap', ?int $importId = nu
             'pdf_sha256'     => $stored['sha256'] ?? null,
             'source'         => 'email',
             'needs_review'   => $warnings ? 1 : 0,
-            'notes'          => 'Importată din email: ' . mb_substr($subject, 0, 200),
+            'notes'          => 'Importată din email: ' . mb_substr($subject, 0, 200)
+                . ($fields['billing_period'] ? "\nPerioadă facturată: " . format_date($fields['billing_period'][0]) . ' – ' . format_date($fields['billing_period'][1]) : ''),
         ];
         $cols = implode(', ', array_keys($invoice));
         $marks = implode(', ', array_fill(0, count($invoice), '?'));

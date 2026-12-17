@@ -126,7 +126,9 @@ render_header($provider ? 'Editează furnizor' : 'Furnizor nou', 'providers');
                 <small>Completează automat data scadenței.</small>
             </label>
         </div>
-        <label>Cod client / loc de consum <input name="client_code" value="<?= e($data['client_code']) ?>" maxlength="100"></label>
+        <label>Cod client / loc de consum <input name="client_code" value="<?= e($data['client_code']) ?>" maxlength="100">
+            <small>Mai multe coduri se separă prin virgulă (ex. după schimbarea titularului contractului). Codul din email deosebește furnizorii cu același expeditor.</small>
+        </label>
         <label>Note <textarea name="notes" rows="3"><?= e($data['notes']) ?></textarea></label>
 
         <fieldset>
